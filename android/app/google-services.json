@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "927642006040",
+    "project_id": "fynger-920f5",
+    "storage_bucket": "fynger-920f5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:927642006040:android:dbb0cfcf58b83408cac96d",
+        "android_client_info": {
+          "package_name": "com.example.fynger"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAv4CePaa4VwW7MkCUFhXzEESMObkBSYo0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

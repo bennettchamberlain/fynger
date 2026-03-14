@@ -1,0 +1,50 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "fynger-920f5",
+          "appId": "1:927642006040:android:dbb0cfcf58b83408cac96d",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "fynger-920f5",
+          "appId": "1:927642006040:ios:70e70a6b20dd05b3cac96d",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "macos": {
+        "default": {
+          "projectId": "fynger-920f5",
+          "appId": "1:927642006040:ios:70e70a6b20dd05b3cac96d",
+          "uploadDebugSymbols": false,
+          "fileOutput": "macos/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "fynger-920f5",
+          "configurations": {
+            "android": "1:927642006040:android:dbb0cfcf58b83408cac96d",
+            "ios": "1:927642006040:ios:70e70a6b20dd05b3cac96d",
+            "macos": "1:927642006040:ios:70e70a6b20dd05b3cac96d",
+            "web": "1:927642006040:web:062a703c12602f3fcac96d",
+            "windows": "1:927642006040:web:2ecdabfefc95882bcac96d"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "nam5",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}
