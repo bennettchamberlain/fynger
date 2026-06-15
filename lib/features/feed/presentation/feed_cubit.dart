@@ -11,32 +11,42 @@ class FeedState extends Equatable {
   const FeedState({
     this.status = FeedStatus.loading,
     this.posts = const [],
-    this.storyUsers = const [],
+    this.storyTrays = const [],
+    this.currentUser,
     this.errorMessage,
   });
 
   final FeedStatus status;
   final List<SocialPost> posts;
-  final List<SocialUser> storyUsers;
+  final List<StoryTray> storyTrays;
+  final SocialUser? currentUser;
   final String? errorMessage;
 
   FeedState copyWith({
     FeedStatus? status,
     List<SocialPost>? posts,
-    List<SocialUser>? storyUsers,
+    List<StoryTray>? storyTrays,
+    SocialUser? currentUser,
     String? errorMessage,
     bool clearError = false,
   }) {
     return FeedState(
       status: status ?? this.status,
       posts: posts ?? this.posts,
-      storyUsers: storyUsers ?? this.storyUsers,
+      storyTrays: storyTrays ?? this.storyTrays,
+      currentUser: currentUser ?? this.currentUser,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
 
   @override
-  List<Object?> get props => [status, posts, storyUsers, errorMessage];
+  List<Object?> get props => [
+    status,
+    posts,
+    storyTrays,
+    currentUser,
+    errorMessage,
+  ];
 }
 
 class FeedCubit extends Cubit<FeedState> {
@@ -59,11 +69,27 @@ class FeedCubit extends Cubit<FeedState> {
       ),
     );
 
-    _storiesSubscription = _repository.watchStoryUsers().listen(
-      (storyUsers) => emit(
+    _storiesSubscription = _repository.watchStoryTrays().listen(
+      (storyTrays) => emit(
         state.copyWith(
           status: FeedStatus.ready,
-          storyUsers: storyUsers,
+          storyTrays: storyTrays,
+          clearError: true,
+        ),
+      ),
+      onError: (Object error) => emit(
+        state.copyWith(
+          status: FeedStatus.failure,
+          errorMessage: error.toString(),
+        ),
+      ),
+    );
+
+    _currentUserSubscription = _repository.watchCurrentUser().listen(
+      (currentUser) => emit(
+        state.copyWith(
+          status: FeedStatus.ready,
+          currentUser: currentUser,
           clearError: true,
         ),
       ),
@@ -78,7 +104,8 @@ class FeedCubit extends Cubit<FeedState> {
 
   final SocialRepository _repository;
   StreamSubscription<List<SocialPost>>? _postsSubscription;
-  StreamSubscription<List<SocialUser>>? _storiesSubscription;
+  StreamSubscription<List<StoryTray>>? _storiesSubscription;
+  StreamSubscription<SocialUser?>? _currentUserSubscription;
 
   Future<void> toggleLike(String postId) async {
     final viewerId = _repository.currentUserId;
@@ -87,7 +114,8 @@ class FeedCubit extends Cubit<FeedState> {
     }
 
     final post = state.posts.firstWhere((item) => item.id == postId);
-    final updatedPosts = state.posts
+    final previousPosts = state.posts;
+    final updatedPosts = previousPosts
         .map((item) => item.id == postId ? item.toggleLike(viewerId) : item)
         .toList(growable: false);
 
@@ -98,7 +126,7 @@ class FeedCubit extends Cubit<FeedState> {
     } catch (error) {
       emit(
         state.copyWith(
-          posts: state.posts,
+          posts: previousPosts,
           status: FeedStatus.failure,
           errorMessage: error.toString(),
         ),
@@ -106,10 +134,52 @@ class FeedCubit extends Cubit<FeedState> {
     }
   }
 
+  Future<void> toggleSavedPost(String postId) async {
+    final currentUser = state.currentUser;
+    if (currentUser == null) {
+      return;
+    }
+
+    final previousUser = currentUser;
+    final isSaved = currentUser.savedPostIds.contains(postId);
+    final savedPostIds = currentUser.savedPostIds.toList();
+    if (isSaved) {
+      savedPostIds.remove(postId);
+    } else {
+      savedPostIds.add(postId);
+    }
+
+    emit(
+      state.copyWith(
+        currentUser: currentUser.copyWith(savedPostIds: savedPostIds),
+      ),
+    );
+
+    try {
+      await _repository.toggleSavedPost(postId);
+    } catch (error) {
+      emit(
+        state.copyWith(
+          currentUser: previousUser,
+          status: FeedStatus.failure,
+          errorMessage: error.toString(),
+        ),
+      );
+    }
+  }
+
+  Future<void> markStoryViewed({
+    required String storyId,
+    required String authorId,
+  }) {
+    return _repository.markStoryViewed(storyId: storyId, authorId: authorId);
+  }
+
   @override
   Future<void> close() async {
     await _postsSubscription?.cancel();
     await _storiesSubscription?.cancel();
+    await _currentUserSubscription?.cancel();
     return super.close();
   }
 }

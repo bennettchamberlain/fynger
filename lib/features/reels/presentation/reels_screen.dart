@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fynger/features/inbox/presentation/share_sheet.dart';
 import 'package:fynger/features/reels/presentation/reels_cubit.dart';
 import 'package:fynger/features/shared/data/social_repository.dart';
 import 'package:fynger/features/shared/models/social_models.dart';
@@ -190,10 +191,15 @@ class _ReelPageState extends State<_ReelPage> {
               _ReelActionButton(
                 icon: Icons.send_outlined,
                 label: 'Share',
-                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Sharing reels is next on the polish list.'),
-                  ),
+                onTap: () => showShareSheet(
+                  context: context,
+                  title: 'Share this reel',
+                  onSend: (recipientId, message) =>
+                      context.read<SocialRepository>().shareReel(
+                        reel: widget.reel,
+                        recipientId: recipientId,
+                        message: message,
+                      ),
                 ),
               ),
             ],

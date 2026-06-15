@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fynger/features/feed/presentation/feed_cubit.dart';
+import 'package:fynger/features/inbox/presentation/activity_screen.dart';
+import 'package:fynger/features/inbox/presentation/inbox_screen.dart';
+import 'package:fynger/features/inbox/presentation/share_sheet.dart';
 import 'package:fynger/features/profile/presentation/profile_cubit.dart';
 import 'package:fynger/features/profile/presentation/profile_screen.dart';
 import 'package:fynger/features/shared/data/social_repository.dart';
 import 'package:fynger/features/shared/models/social_models.dart';
 import 'package:fynger/features/shell/presentation/shell_cubit.dart';
+import 'package:fynger/features/stories/presentation/story_composer_screen.dart';
+import 'package:fynger/features/stories/presentation/story_viewer_screen.dart';
 import 'package:fynger/util/image_cached.dart';
 import 'package:fynger/widgets/comment.dart';
 
@@ -18,6 +23,11 @@ class FeedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<FeedCubit, FeedState>(
       builder: (context, state) {
+        final currentUser = state.currentUser;
+        final storyTrays = state.storyTrays
+            .where((tray) => tray.authorId != currentUser?.id)
+            .toList(growable: false);
+
         return Scaffold(
           appBar: AppBar(
             title: Text(
@@ -29,11 +39,15 @@ class FeedScreen extends StatelessWidget {
             ),
             actions: [
               IconButton(
-                onPressed: () => _showComingSoon(context, 'Activity'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ActivityScreen()),
+                ),
                 icon: const Icon(CupertinoIcons.heart),
               ),
               IconButton(
-                onPressed: () => _showComingSoon(context, 'Inbox'),
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const InboxScreen())),
                 icon: const Icon(CupertinoIcons.paperplane),
               ),
             ],
@@ -62,7 +76,7 @@ class FeedScreen extends StatelessWidget {
                   ),
                   SliverToBoxAdapter(
                     child: SizedBox(
-                      height: 118.h,
+                      height: 124.h,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         padding: EdgeInsets.symmetric(
@@ -70,16 +84,27 @@ class FeedScreen extends StatelessWidget {
                           vertical: 16.h,
                         ),
                         itemBuilder: (context, index) {
-                          final storyUser = state.storyUsers[index];
+                          if (index == 0) {
+                            return _CurrentUserStoryAvatar(
+                              user: currentUser,
+                              ownTray: state.storyTrays
+                                  .where(
+                                    (tray) => tray.authorId == currentUser?.id,
+                                  )
+                                  .cast<StoryTray?>()
+                                  .firstOrNull,
+                            );
+                          }
+
+                          final tray = storyTrays[index - 1];
                           return _StoryAvatar(
-                            user: storyUser,
-                            isCurrentUser: index == 0,
-                            onTap: () => _openProfile(context, storyUser.id),
+                            tray: tray,
+                            onTap: () => _openStoryViewer(context, tray),
                           );
                         },
                         separatorBuilder: (context, index) =>
                             SizedBox(width: 14.w),
-                        itemCount: state.storyUsers.length,
+                        itemCount: 1 + storyTrays.length,
                       ),
                     ),
                   ),
@@ -94,9 +119,17 @@ class FeedScreen extends StatelessWidget {
                       sliver: SliverList.separated(
                         itemBuilder: (context, index) => _PostCard(
                           post: state.posts[index],
+                          isSaved:
+                              currentUser?.hasSavedPost(
+                                state.posts[index].id,
+                              ) ??
+                              false,
                           onLike: () => context.read<FeedCubit>().toggleLike(
                             state.posts[index].id,
                           ),
+                          onSave: () => context
+                              .read<FeedCubit>()
+                              .toggleSavedPost(state.posts[index].id),
                           onProfileTap: () => _openProfile(
                             context,
                             state.posts[index].authorId,
@@ -141,7 +174,7 @@ class _FeedIntroCard extends StatelessWidget {
           ),
           SizedBox(height: 10.h),
           Text(
-            'Stories anchor the top, your feed picks up where you left off, and the creation flow stays one tap away so the experience feels alive instead of static.',
+            'Stories now create and play for real, inbox and activity are live, and saved/share actions finally deepen the loop instead of stopping at UI chrome.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: const Color(0xFF6F7285),
               height: 1.5,
@@ -160,16 +193,95 @@ class _FeedIntroCard extends StatelessWidget {
   }
 }
 
-class _StoryAvatar extends StatelessWidget {
-  const _StoryAvatar({
-    required this.user,
-    required this.onTap,
-    this.isCurrentUser = false,
-  });
+class _CurrentUserStoryAvatar extends StatelessWidget {
+  const _CurrentUserStoryAvatar({required this.user, required this.ownTray});
 
-  final SocialUser user;
+  final SocialUser? user;
+  final StoryTray? ownTray;
+
+  @override
+  Widget build(BuildContext context) {
+    final avatarUrl = user?.avatarUrl ?? '';
+    return SizedBox(
+      width: 78.w,
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              InkWell(
+                onTap: () {
+                  if (ownTray != null) {
+                    _openStoryViewer(context, ownTray!);
+                    return;
+                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const StoryComposerScreen(),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(24.r),
+                child: Container(
+                  padding: EdgeInsets.all(3.w),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFCBD5E1), Color(0xFFE2E8F0)],
+                    ),
+                  ),
+                  child: CircleAvatar(
+                    radius: 30.r,
+                    backgroundColor: Colors.white,
+                    child: ClipOval(
+                      child: SizedBox(
+                        width: 56.w,
+                        height: 56.w,
+                        child: CachedImage(avatarUrl),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                right: -2.w,
+                bottom: -2.h,
+                child: IconButton.filled(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const StoryComposerScreen(),
+                    ),
+                  ),
+                  padding: EdgeInsets.zero,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    minimumSize: Size(26.w, 26.w),
+                  ),
+                  icon: const Icon(Icons.add, size: 16),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            'Your story',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: Colors.black87),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StoryAvatar extends StatelessWidget {
+  const _StoryAvatar({required this.tray, required this.onTap});
+
+  final StoryTray tray;
   final VoidCallback onTap;
-  final bool isCurrentUser;
 
   @override
   Widget build(BuildContext context) {
@@ -184,16 +296,16 @@ class _StoryAvatar extends StatelessWidget {
               padding: EdgeInsets.all(3.w),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: isCurrentUser
+                gradient: tray.hasUnseen
                     ? const LinearGradient(
-                        colors: [Color(0xFFCBD5E1), Color(0xFFE2E8F0)],
-                      )
-                    : const LinearGradient(
                         colors: [
                           Color(0xFFFEDA75),
                           Color(0xFFD62976),
                           Color(0xFF4F5BD5),
                         ],
+                      )
+                    : const LinearGradient(
+                        colors: [Color(0xFFCBD5E1), Color(0xFFE2E8F0)],
                       ),
               ),
               child: CircleAvatar(
@@ -203,14 +315,14 @@ class _StoryAvatar extends StatelessWidget {
                   child: SizedBox(
                     width: 56.w,
                     height: 56.w,
-                    child: CachedImage(user.avatarUrl),
+                    child: CachedImage(tray.avatarUrl),
                   ),
                 ),
               ),
             ),
             SizedBox(height: 8.h),
             Text(
-              isCurrentUser ? 'Your story' : user.username,
+              tray.username,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(
@@ -227,12 +339,16 @@ class _StoryAvatar extends StatelessWidget {
 class _PostCard extends StatelessWidget {
   const _PostCard({
     required this.post,
+    required this.isSaved,
     required this.onLike,
+    required this.onSave,
     required this.onProfileTap,
   });
 
   final SocialPost post;
+  final bool isSaved;
   final VoidCallback onLike;
+  final VoidCallback onSave;
   final VoidCallback onProfileTap;
 
   @override
@@ -315,13 +431,25 @@ class _PostCard extends StatelessWidget {
                       icon: const Icon(CupertinoIcons.chat_bubble),
                     ),
                     IconButton(
-                      onPressed: () => _showComingSoon(context, 'Share'),
+                      onPressed: () => showShareSheet(
+                        context: context,
+                        title: 'Share this post',
+                        onSend: (recipientId, message) => repository.sharePost(
+                          post: post,
+                          recipientId: recipientId,
+                          message: message,
+                        ),
+                      ),
                       icon: const Icon(CupertinoIcons.paperplane),
                     ),
                     const Spacer(),
                     IconButton(
-                      onPressed: () => _showComingSoon(context, 'Saved posts'),
-                      icon: const Icon(CupertinoIcons.bookmark),
+                      onPressed: onSave,
+                      icon: Icon(
+                        isSaved
+                            ? CupertinoIcons.bookmark_fill
+                            : CupertinoIcons.bookmark,
+                      ),
                     ),
                   ],
                 ),
@@ -439,10 +567,20 @@ void _openProfile(BuildContext context, String userId) {
   final repository = context.read<SocialRepository>();
   Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => BlocProvider(
-        create: (_) => ProfileCubit(repository: repository, userId: userId),
+      builder: (routeContext) => BlocProvider(
+        create: (blocContext) =>
+            ProfileCubit(repository: repository, userId: userId),
         child: const InstagramProfileScreen(),
       ),
+    ),
+  );
+}
+
+void _openStoryViewer(BuildContext context, StoryTray tray) {
+  final repository = context.read<SocialRepository>();
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => StoryViewerScreen(tray: tray, repository: repository),
     ),
   );
 }
@@ -463,4 +601,8 @@ String _relativeDate(DateTime date) {
     return '${difference.inDays}d ago';
   }
   return '${(difference.inDays / 7).floor()}w ago';
+}
+
+extension<T> on Iterable<T> {
+  T? get firstOrNull => isEmpty ? null : first;
 }

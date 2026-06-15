@@ -9,6 +9,7 @@ class SocialUser extends Equatable {
     required this.avatarUrl,
     required this.followers,
     required this.following,
+    this.savedPostIds = const [],
     this.email = '',
   });
 
@@ -18,6 +19,7 @@ class SocialUser extends Equatable {
   final String avatarUrl;
   final List<String> followers;
   final List<String> following;
+  final List<String> savedPostIds;
   final String email;
 
   int get followersCount => followers.length;
@@ -25,6 +27,25 @@ class SocialUser extends Equatable {
 
   bool isFollowedBy(String? viewerId) =>
       viewerId != null && followers.contains(viewerId);
+
+  bool hasSavedPost(String postId) => savedPostIds.contains(postId);
+
+  SocialUser copyWith({
+    List<String>? followers,
+    List<String>? following,
+    List<String>? savedPostIds,
+  }) {
+    return SocialUser(
+      id: id,
+      username: username,
+      bio: bio,
+      avatarUrl: avatarUrl,
+      followers: followers ?? this.followers,
+      following: following ?? this.following,
+      savedPostIds: savedPostIds ?? this.savedPostIds,
+      email: email,
+    );
+  }
 
   factory SocialUser.fromDocument(
     DocumentSnapshot<Map<String, dynamic>> snapshot,
@@ -39,6 +60,7 @@ class SocialUser extends Equatable {
       email: data['email'] as String? ?? '',
       followers: _stringList(data['followers']),
       following: _stringList(data['following']),
+      savedPostIds: _stringList(data['savedPosts']),
     );
   }
 
@@ -50,6 +72,7 @@ class SocialUser extends Equatable {
     avatarUrl,
     followers,
     following,
+    savedPostIds,
     email,
   ];
 }
@@ -229,9 +252,219 @@ class SocialReel extends Equatable {
   ];
 }
 
+class SocialStory extends Equatable {
+  const SocialStory({
+    required this.id,
+    required this.authorId,
+    required this.username,
+    required this.avatarUrl,
+    required this.mediaUrl,
+    required this.caption,
+    required this.createdAt,
+    required this.expiresAt,
+    required this.viewers,
+  });
+
+  final String id;
+  final String authorId;
+  final String username;
+  final String avatarUrl;
+  final String mediaUrl;
+  final String caption;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final List<String> viewers;
+
+  bool get isActive => expiresAt.isAfter(DateTime.now());
+
+  bool isViewedBy(String? viewerId) =>
+      viewerId != null && viewers.contains(viewerId);
+
+  factory SocialStory.fromDocument(
+    QueryDocumentSnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final data = snapshot.data();
+    return SocialStory(
+      id: snapshot.id,
+      authorId: data['authorId'] as String? ?? '',
+      username: data['username'] as String? ?? 'creator',
+      avatarUrl: data['avatarUrl'] as String? ?? '',
+      mediaUrl: data['mediaUrl'] as String? ?? '',
+      caption: data['caption'] as String? ?? '',
+      createdAt: _readTimestamp(data['createdAt']),
+      expiresAt: _readTimestamp(data['expiresAt']),
+      viewers: _stringList(data['viewers']),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    authorId,
+    username,
+    avatarUrl,
+    mediaUrl,
+    caption,
+    createdAt,
+    expiresAt,
+    viewers,
+  ];
+}
+
+class StoryTray extends Equatable {
+  const StoryTray({
+    required this.authorId,
+    required this.username,
+    required this.avatarUrl,
+    required this.stories,
+    required this.hasUnseen,
+    required this.latestAt,
+  });
+
+  final String authorId;
+  final String username;
+  final String avatarUrl;
+  final List<SocialStory> stories;
+  final bool hasUnseen;
+  final DateTime latestAt;
+
+  @override
+  List<Object?> get props => [
+    authorId,
+    username,
+    avatarUrl,
+    stories,
+    hasUnseen,
+    latestAt,
+  ];
+}
+
+class ActivityEntry extends Equatable {
+  const ActivityEntry({
+    required this.id,
+    required this.type,
+    required this.actorId,
+    required this.actorUsername,
+    required this.actorAvatarUrl,
+    required this.targetId,
+    required this.targetType,
+    required this.previewUrl,
+    required this.previewText,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String type;
+  final String actorId;
+  final String actorUsername;
+  final String actorAvatarUrl;
+  final String targetId;
+  final String targetType;
+  final String previewUrl;
+  final String previewText;
+  final DateTime createdAt;
+
+  factory ActivityEntry.fromDocument(
+    QueryDocumentSnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final data = snapshot.data();
+    return ActivityEntry(
+      id: snapshot.id,
+      type: data['type'] as String? ?? 'activity',
+      actorId: data['actorId'] as String? ?? '',
+      actorUsername: data['actorUsername'] as String? ?? 'creator',
+      actorAvatarUrl: data['actorAvatarUrl'] as String? ?? '',
+      targetId: data['targetId'] as String? ?? '',
+      targetType: data['targetType'] as String? ?? '',
+      previewUrl: data['previewUrl'] as String? ?? '',
+      previewText: data['previewText'] as String? ?? '',
+      createdAt: _readTimestamp(data['createdAt']),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    type,
+    actorId,
+    actorUsername,
+    actorAvatarUrl,
+    targetId,
+    targetType,
+    previewUrl,
+    previewText,
+    createdAt,
+  ];
+}
+
+class InboxEntry extends Equatable {
+  const InboxEntry({
+    required this.id,
+    required this.senderId,
+    required this.senderUsername,
+    required this.senderAvatarUrl,
+    required this.contentType,
+    required this.targetId,
+    required this.previewUrl,
+    required this.previewTitle,
+    required this.previewBody,
+    required this.message,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String senderId;
+  final String senderUsername;
+  final String senderAvatarUrl;
+  final String contentType;
+  final String targetId;
+  final String previewUrl;
+  final String previewTitle;
+  final String previewBody;
+  final String message;
+  final DateTime createdAt;
+
+  factory InboxEntry.fromDocument(
+    QueryDocumentSnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final data = snapshot.data();
+    return InboxEntry(
+      id: snapshot.id,
+      senderId: data['senderId'] as String? ?? '',
+      senderUsername: data['senderUsername'] as String? ?? 'creator',
+      senderAvatarUrl: data['senderAvatarUrl'] as String? ?? '',
+      contentType: data['contentType'] as String? ?? 'post',
+      targetId: data['targetId'] as String? ?? '',
+      previewUrl: data['previewUrl'] as String? ?? '',
+      previewTitle: data['previewTitle'] as String? ?? '',
+      previewBody: data['previewBody'] as String? ?? '',
+      message: data['message'] as String? ?? '',
+      createdAt: _readTimestamp(data['createdAt']),
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    senderId,
+    senderUsername,
+    senderAvatarUrl,
+    contentType,
+    targetId,
+    previewUrl,
+    previewTitle,
+    previewBody,
+    message,
+    createdAt,
+  ];
+}
+
 DateTime _readTimestamp(Object? value) {
   if (value is Timestamp) {
     return value.toDate();
+  }
+  if (value is DateTime) {
+    return value;
   }
 
   return DateTime.now();

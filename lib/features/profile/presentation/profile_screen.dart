@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fynger/features/auth/presentation/auth_cubits.dart';
 import 'package:fynger/features/profile/presentation/profile_cubit.dart';
+import 'package:fynger/features/saved/presentation/saved_posts_screen.dart';
 import 'package:fynger/features/shared/data/social_repository.dart';
 import 'package:fynger/util/image_cached.dart';
 
@@ -25,6 +26,13 @@ class InstagramProfileScreen extends StatelessWidget {
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
             actions: [
+              if (cubit.isCurrentUser)
+                IconButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SavedPostsScreen()),
+                  ),
+                  icon: const Icon(CupertinoIcons.bookmark),
+                ),
               IconButton(
                 onPressed: () => _showComingSoon(context, 'Profile settings'),
                 icon: const Icon(CupertinoIcons.line_horizontal_3),
@@ -251,9 +259,13 @@ class _ProfileHero extends StatelessWidget {
               Expanded(
                 child: OutlinedButton(
                   onPressed: isCurrentUser
-                      ? () => _showComingSoon(context, 'Share profile')
+                      ? () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const SavedPostsScreen(),
+                          ),
+                        )
                       : () => _showComingSoon(context, 'Messages'),
-                  child: Text(isCurrentUser ? 'Share profile' : 'Message'),
+                  child: Text(isCurrentUser ? 'Saved posts' : 'Message'),
                 ),
               ),
             ],

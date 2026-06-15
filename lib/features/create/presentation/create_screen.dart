@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fynger/screen/add_post_screen.dart';
 import 'package:fynger/screen/add_reels_screen.dart';
+import 'package:fynger/features/stories/presentation/story_composer_screen.dart';
 
 class CreateScreen extends StatelessWidget {
   const CreateScreen({super.key});
@@ -61,13 +62,25 @@ class CreateScreen extends StatelessWidget {
           ),
           SizedBox(height: 14.h),
           _CreateOptionCard(
-            title: 'Story flow next',
+            title: 'Create a story',
             subtitle:
-                'Stories are the last major Instagram surface missing from the clone experience.',
+                'Built for quick, disposable moments that refresh the top of the home feed.',
             icon: Icons.auto_stories_outlined,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const StoryComposerScreen()),
+            ),
+          ),
+          SizedBox(height: 14.h),
+          _CreateOptionCard(
+            title: 'Share to inbox',
+            subtitle:
+                'The new in-app share flow routes posts and reels into real recipient inboxes.',
+            icon: Icons.send_outlined,
             onTap: () => ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('Story composer is the next surface to ship.'),
+                content: Text(
+                  'Open any post or reel to use the live share sheet.',
+                ),
               ),
             ),
           ),
