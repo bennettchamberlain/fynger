@@ -7,6 +7,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fynger/features/canvas_editor/presentation/canvas_editor_screen.dart';
 import 'package:fynger/features/shared/data/social_repository.dart';
 import 'package:fynger/features/stories/presentation/story_composer_cubit.dart';
+import 'package:fynger/features/stories/presentation/story_viewer_screen.dart';
 import 'package:image_picker/image_picker.dart';
 
 class StoryComposerScreen extends StatelessWidget {
@@ -113,10 +114,15 @@ class _StoryComposerViewState extends State<_StoryComposerView> {
   Widget build(BuildContext context) {
     return BlocConsumer<StoryComposerCubit, StoryComposerState>(
       listener: (context, state) {
-        if (state.status == StoryComposerStatus.success) {
-          Navigator.of(context).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Story shared to fynger.')),
+        final createdTray = state.createdTray;
+        if (state.status == StoryComposerStatus.success && createdTray != null) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => StoryViewerScreen(
+                tray: createdTray,
+                repository: context.read<SocialRepository>(),
+              ),
+            ),
           );
         }
       },

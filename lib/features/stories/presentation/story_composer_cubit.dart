@@ -1,31 +1,36 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fynger/features/shared/data/social_repository.dart';
+import 'package:fynger/features/shared/models/social_models.dart';
 
 enum StoryComposerStatus { idle, submitting, success, failure }
 
 class StoryComposerState extends Equatable {
   const StoryComposerState({
     this.status = StoryComposerStatus.idle,
+    this.createdTray,
     this.errorMessage,
   });
 
   final StoryComposerStatus status;
+  final StoryTray? createdTray;
   final String? errorMessage;
 
   StoryComposerState copyWith({
     StoryComposerStatus? status,
+    StoryTray? createdTray,
     String? errorMessage,
     bool clearError = false,
   }) {
     return StoryComposerState(
       status: status ?? this.status,
+      createdTray: createdTray ?? this.createdTray,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
 
   @override
-  List<Object?> get props => [status, errorMessage];
+  List<Object?> get props => [status, createdTray, errorMessage];
 }
 
 class StoryComposerCubit extends Cubit<StoryComposerState> {
@@ -44,9 +49,16 @@ class StoryComposerCubit extends Cubit<StoryComposerState> {
     );
 
     try {
-      await _repository.createStory(imageFile: imageFile, caption: caption);
+      final createdTray = await _repository.createStory(
+        imageFile: imageFile,
+        caption: caption,
+      );
       emit(
-        state.copyWith(status: StoryComposerStatus.success, clearError: true),
+        state.copyWith(
+          status: StoryComposerStatus.success,
+          createdTray: createdTray,
+          clearError: true,
+        ),
       );
     } catch (error) {
       emit(

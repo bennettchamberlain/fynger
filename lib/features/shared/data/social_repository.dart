@@ -312,7 +312,7 @@ class SocialRepository {
     }
   }
 
-  Future<void> createStory({
+  Future<StoryTray> createStory({
     required dynamic imageFile,
     required String caption,
   }) async {
@@ -334,6 +334,43 @@ class SocialRepository {
       'expiresAt': now.add(const Duration(hours: 24)),
       'viewers': <String>[actor.id],
     });
+
+    final snapshot = await _firestore
+        .collection('stories')
+        .where('authorId', isEqualTo: actor.id)
+        .orderBy('createdAt')
+        .get();
+
+    final stories = snapshot.docs
+        .map(SocialStory.fromDocument)
+        .where((story) => story.mediaUrl.isNotEmpty && story.isActive)
+        .toList(growable: false);
+
+    final authorStories = stories.isEmpty
+        ? [
+            SocialStory(
+              id: storyRef.id,
+              authorId: actor.id,
+              username: actor.username,
+              avatarUrl: actor.avatarUrl,
+              mediaUrl: mediaUrl,
+              caption: caption.trim(),
+              createdAt: now,
+              expiresAt: now.add(const Duration(hours: 24)),
+              viewers: [actor.id],
+            ),
+          ]
+        : stories;
+    final latestStory = authorStories.last;
+
+    return StoryTray(
+      authorId: actor.id,
+      username: actor.username,
+      avatarUrl: actor.avatarUrl,
+      stories: authorStories,
+      hasUnseen: false,
+      latestAt: latestStory.createdAt,
+    );
   }
 
   Future<void> markStoryViewed({
