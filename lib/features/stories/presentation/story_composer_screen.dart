@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:fynger/features/canvas_editor/presentation/canvas_editor_screen.dart';
 import 'package:fynger/features/shared/data/social_repository.dart';
 import 'package:fynger/features/stories/presentation/story_composer_cubit.dart';
 import 'package:image_picker/image_picker.dart';
@@ -33,6 +34,10 @@ class _StoryComposerViewState extends State<_StoryComposerView> {
   final _picker = ImagePicker();
   XFile? _selectedImage;
 
+  /// The flattened, decorated canvas (File on mobile / XFile on web) returned
+  /// by the canvas editor. This is what actually gets uploaded.
+  dynamic _composed;
+
   @override
   void dispose() {
     _captionController.dispose();
@@ -52,6 +57,24 @@ class _StoryComposerViewState extends State<_StoryComposerView> {
     setState(() {
       _selectedImage = image;
     });
+
+    await _openEditor();
+  }
+
+  Future<void> _openEditor() async {
+    if (_selectedImage == null) return;
+    final base = kIsWeb ? _selectedImage : File(_selectedImage!.path);
+    final composed = await Navigator.of(context).push<dynamic>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => CanvasEditorScreen(baseImage: base, doneLabel: 'Done'),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      // Fall back to the plain photo if the user backed out of the editor.
+      _composed = composed ?? _composed ?? base;
+    });
   }
 
   Future<void> _submit(StoryComposerState state) async {
@@ -62,11 +85,28 @@ class _StoryComposerViewState extends State<_StoryComposerView> {
       return;
     }
 
-    final imageFile = kIsWeb ? _selectedImage : File(_selectedImage!.path);
+    final imageFile =
+        _composed ?? (kIsWeb ? _selectedImage : File(_selectedImage!.path));
     await context.read<StoryComposerCubit>().submitStory(
       imageFile: imageFile,
       caption: _captionController.text,
     );
+  }
+
+  Widget _previewImage() {
+    final composed = _composed;
+    if (composed is XFile) {
+      return kIsWeb
+          ? Image.network(composed.path, fit: BoxFit.cover, width: double.infinity)
+          : Image.file(File(composed.path), fit: BoxFit.cover, width: double.infinity);
+    }
+    if (composed is File) {
+      return Image.file(composed, fit: BoxFit.cover, width: double.infinity);
+    }
+    // No decorated render yet: fall back to the raw pick.
+    return kIsWeb
+        ? Image.network(_selectedImage!.path, fit: BoxFit.cover, width: double.infinity)
+        : Image.file(File(_selectedImage!.path), fit: BoxFit.cover, width: double.infinity);
   }
 
   @override
@@ -141,20 +181,21 @@ class _StoryComposerViewState extends State<_StoryComposerView> {
                               ],
                             ),
                           )
-                        : kIsWeb
-                        ? Image.network(
-                            _selectedImage!.path,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                          )
-                        : Image.file(
-                            File(_selectedImage!.path),
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                          ),
+                        : _previewImage(),
                   ),
                 ),
               ),
+              if (_selectedImage != null) ...[
+                SizedBox(height: 12.h),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _openEditor,
+                    icon: const Icon(Icons.brush_outlined, size: 18),
+                    label: const Text('Edit canvas'),
+                  ),
+                ),
+              ],
               SizedBox(height: 16.h),
               TextField(
                 controller: _captionController,

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fynger/features/canvas_editor/presentation/canvas_editor_screen.dart';
 import 'package:fynger/screen/addpost_text.dart';
 import 'package:fynger/util/imagepicker.dart';
 import 'package:fynger/widgets/image_picker_empty_state.dart';
@@ -327,6 +328,25 @@ class _AddPostScreenState extends State<AddPostScreen> {
 
   int indexx = 0;
 
+  /// Open the canvas editor on the selected photo, then continue to the
+  /// caption screen with the decorated result (or the raw photo if the user
+  /// backed out of the editor).
+  Future<void> _openEditorThenCaption() async {
+    if (_file == null) return;
+    final composed = await Navigator.of(context).push<dynamic>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => CanvasEditorScreen(baseImage: _file, doneLabel: 'Next'),
+      ),
+    );
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => AddPostTextScreen(composed ?? _file),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -340,13 +360,7 @@ class _AddPostScreenState extends State<AddPostScreen> {
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 10.w),
               child: GestureDetector(
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => AddPostTextScreen(_file!),
-                    ),
-                  );
-                },
+                onTap: _file == null ? null : _openEditorThenCaption,
                 child: Text(
                   'Next',
                   style: TextStyle(fontSize: 15.sp, color: Colors.blue),

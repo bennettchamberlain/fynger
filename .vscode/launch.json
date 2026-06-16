@@ -11,34 +11,6 @@
             "program": "lib/main.dart",
         },
         {
-            "name": "fynger (iOS)",
-            "request": "launch",
-            "type": "dart",
-            "program": "lib/main.dart",
-            "deviceId": "00008101-0019303034F1003A"
-        },
-        {
-            "name": "fynger (iOS Simulator - 17.0)",
-            "request": "launch",
-            "type": "dart",
-            "program": "lib/main.dart",
-            "deviceId": "1B0BC3F9-367E-4514-A23E-4161D2BC8E9D"
-        },
-        {
-            "name": "fynger (iOS Simulator - 18.1)",
-            "request": "launch",
-            "type": "dart",
-            "program": "lib/main.dart",
-            "deviceId": "97DA83E5-96B3-4AAC-8683-F4D0AC752A01"
-        },
-        {
-            "name": "fynger (Android)",
-            "request": "launch",
-            "type": "dart",
-            "program": "lib/main.dart",
-            "deviceId": "android"
-        },
-        {
             "name": "fynger (macOS)",
             "request": "launch",
             "type": "dart",
