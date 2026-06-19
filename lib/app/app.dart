@@ -157,7 +157,7 @@ class FirebaseUnavailableScreen extends StatelessWidget {
               ),
               SizedBox(height: 10.h),
               Text(
-                'The new Instagram-style experience is ready, but Firebase did not initialize on this device. Fix the project Firebase setup and relaunch to unlock auth, feed, reels, and profile data.',
+                'Firebase is not configured. Check your project setup and relaunch.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: const Color(0xFF6F7285),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fynger/features/auth/presentation/auth_cubits.dart';
+import 'package:fynger/features/posts/presentation/post_detail_screen.dart';
 import 'package:fynger/features/profile/presentation/profile_cubit.dart';
 import 'package:fynger/features/saved/presentation/saved_posts_screen.dart';
 import 'package:fynger/features/shared/data/social_repository.dart';
@@ -120,9 +121,7 @@ class InstagramProfileScreen extends StatelessWidget {
                               child: Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 28.w),
                                 child: Text(
-                                  cubit.isCurrentUser
-                                      ? 'Your profile is ready for its first polished post.'
-                                      : 'This creator has not posted yet.',
+                                  'No posts yet.',
                                   textAlign: TextAlign.center,
                                 ),
                               ),
@@ -133,12 +132,16 @@ class InstagramProfileScreen extends StatelessWidget {
                             padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h),
                             sliver: SliverGrid(
                               delegate: SliverChildBuilderDelegate(
-                                (context, index) => ClipRRect(
-                                  borderRadius: BorderRadius.circular(18.r),
-                                  child: CachedImage(
-                                    state.posts[index].imageUrl,
-                                  ),
-                                ),
+                                (context, index) {
+                                  final post = state.posts[index];
+                                  return GestureDetector(
+                                    onTap: () => openPostDetail(context, post),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(18.r),
+                                      child: CachedImage(post.imageUrl),
+                                    ),
+                                  );
+                                },
                                 childCount: state.posts.length,
                               ),
                               gridDelegate:

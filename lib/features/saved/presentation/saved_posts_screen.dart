@@ -46,7 +46,7 @@ class _SavedPostsView extends StatelessWidget {
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: 28.w),
                         child: Text(
-                          'Bookmark posts from the feed and they will collect here for quick return visits.',
+                          'No saved posts yet.',
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyLarge,
                         ),

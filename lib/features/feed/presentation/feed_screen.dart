@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,16 +7,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fynger/features/feed/presentation/feed_cubit.dart';
 import 'package:fynger/features/inbox/presentation/activity_screen.dart';
 import 'package:fynger/features/inbox/presentation/inbox_screen.dart';
-import 'package:fynger/features/inbox/presentation/share_sheet.dart';
 import 'package:fynger/features/profile/presentation/profile_cubit.dart';
 import 'package:fynger/features/profile/presentation/profile_screen.dart';
 import 'package:fynger/features/shared/data/social_repository.dart';
 import 'package:fynger/features/shared/models/social_models.dart';
-import 'package:fynger/features/shell/presentation/shell_cubit.dart';
 import 'package:fynger/features/stories/presentation/story_composer_screen.dart';
 import 'package:fynger/features/stories/presentation/story_viewer_screen.dart';
+import 'package:fynger/features/posts/presentation/widgets/social_post_card.dart';
 import 'package:fynger/util/image_cached.dart';
-import 'package:fynger/widgets/comment.dart';
 
 class FeedScreen extends StatelessWidget {
   const FeedScreen({super.key});
@@ -67,14 +67,6 @@ class FeedScreen extends StatelessWidget {
                 ),
                 slivers: [
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
-                      child: _FeedIntroCard(
-                        onCreateTap: () => context.read<ShellCubit>().goTo(2),
-                      ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
                     child: SizedBox(
                       height: 124.h,
                       child: ListView.separated(
@@ -108,7 +100,7 @@ class FeedScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (state.posts.isEmpty)
+                  if (state.posts.isEmpty && state.pendingUploads.isEmpty)
                     const SliverFillRemaining(
                       hasScrollBody: false,
                       child: _FeedEmptyView(),
@@ -117,27 +109,40 @@ class FeedScreen extends StatelessWidget {
                     SliverPadding(
                       padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 24.h),
                       sliver: SliverList.separated(
-                        itemBuilder: (context, index) => _PostCard(
-                          post: state.posts[index],
-                          isSaved:
-                              currentUser?.hasSavedPost(
-                                state.posts[index].id,
-                              ) ??
-                              false,
-                          onLike: () => context.read<FeedCubit>().toggleLike(
-                            state.posts[index].id,
-                          ),
-                          onSave: () => context
-                              .read<FeedCubit>()
-                              .toggleSavedPost(state.posts[index].id),
-                          onProfileTap: () => _openProfile(
-                            context,
-                            state.posts[index].authorId,
-                          ),
-                        ),
+                        itemBuilder: (context, index) {
+                          if (index < state.pendingUploads.length) {
+                            final pending = state.pendingUploads[index];
+                            return _PendingPostCard(
+                              pending: pending,
+                              user: currentUser,
+                              onRetry: () => context
+                                  .read<FeedCubit>()
+                                  .retryPostUpload(pending.id),
+                              onDismiss: () => context
+                                  .read<FeedCubit>()
+                                  .dismissFailedUpload(pending.id),
+                            );
+                          }
+
+                          final postIndex = index - state.pendingUploads.length;
+                          final post = state.posts[postIndex];
+                          return SocialPostCard(
+                            post: post,
+                            isSaved:
+                                currentUser?.hasSavedPost(post.id) ?? false,
+                            onLike: () =>
+                                context.read<FeedCubit>().toggleLike(post.id),
+                            onSave: () => context
+                                .read<FeedCubit>()
+                                .toggleSavedPost(post.id),
+                            onProfileTap: () =>
+                                _openProfile(context, post.authorId),
+                          );
+                        },
                         separatorBuilder: (context, index) =>
                             SizedBox(height: 18.h),
-                        itemCount: state.posts.length,
+                        itemCount:
+                            state.pendingUploads.length + state.posts.length,
                       ),
                     ),
                 ],
@@ -146,49 +151,6 @@ class FeedScreen extends StatelessWidget {
           },
         );
       },
-    );
-  }
-}
-
-class _FeedIntroCard extends StatelessWidget {
-  const _FeedIntroCard({required this.onCreateTap});
-
-  final VoidCallback onCreateTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'The first 10 seconds feel like Instagram.',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          SizedBox(height: 10.h),
-          Text(
-            'Stories now create and play for real, inbox and activity are live, and saved/share actions finally deepen the loop instead of stopping at UI chrome.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: const Color(0xFF6F7285),
-              height: 1.5,
-            ),
-          ),
-          SizedBox(height: 14.h),
-          FilledButton.icon(
-            onPressed: onCreateTap,
-            icon: const Icon(Icons.add_photo_alternate_outlined),
-            label: const Text('Create your next post'),
-            style: FilledButton.styleFrom(backgroundColor: Colors.black),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -336,26 +298,23 @@ class _StoryAvatar extends StatelessWidget {
   }
 }
 
-class _PostCard extends StatelessWidget {
-  const _PostCard({
-    required this.post,
-    required this.isSaved,
-    required this.onLike,
-    required this.onSave,
-    required this.onProfileTap,
+class _PendingPostCard extends StatelessWidget {
+  const _PendingPostCard({
+    required this.pending,
+    required this.user,
+    required this.onRetry,
+    required this.onDismiss,
   });
 
-  final SocialPost post;
-  final bool isSaved;
-  final VoidCallback onLike;
-  final VoidCallback onSave;
-  final VoidCallback onProfileTap;
+  final PendingPostUpload pending;
+  final SocialUser? user;
+  final VoidCallback onRetry;
+  final VoidCallback onDismiss;
 
   @override
   Widget build(BuildContext context) {
-    final repository = context.read<SocialRepository>();
-    final viewerId = repository.currentUserId;
-    final isLiked = post.isLikedBy(viewerId);
+    final isUploading = pending.status == PendingUploadStatus.uploading;
+    final username = user?.username ?? 'You';
 
     return Container(
       decoration: BoxDecoration(
@@ -370,39 +329,71 @@ class _PostCard extends StatelessWidget {
               horizontal: 12.w,
               vertical: 6.h,
             ),
-            onTap: onProfileTap,
             leading: CircleAvatar(
               radius: 22.r,
               child: ClipOval(
                 child: SizedBox(
                   width: 44.w,
                   height: 44.w,
-                  child: CachedImage(post.avatarUrl),
+                  child: CachedImage(user?.avatarUrl ?? ''),
                 ),
               ),
             ),
             title: Text(
-              post.username,
+              username,
               style: Theme.of(
                 context,
               ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
             subtitle: Text(
-              post.location.isEmpty ? 'For you' : post.location,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            trailing: IconButton(
-              onPressed: () => _showComingSoon(context, 'Post options'),
-              icon: const Icon(CupertinoIcons.ellipsis),
+              isUploading ? 'Posting…' : 'Upload failed',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: isUploading
+                    ? const Color(0xFF6F7285)
+                    : const Color(0xFF9E2A2B),
+              ),
             ),
           ),
-          GestureDetector(
-            onDoubleTap: onLike,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24.r),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: CachedImage(post.imageUrl),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(24.r),
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (pending.localPreviewPath.isNotEmpty)
+                    Image.file(
+                      File(pending.localPreviewPath),
+                      fit: BoxFit.cover,
+                    )
+                  else
+                    const ColoredBox(color: Color(0xFFF3F4F6)),
+                  if (isUploading)
+                    Container(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const CircularProgressIndicator.adaptive(
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                            SizedBox(height: 12.h),
+                            Text(
+                              'Uploading post',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -411,72 +402,31 @@ class _PostCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: onLike,
-                      icon: Icon(
-                        isLiked
-                            ? CupertinoIcons.heart_fill
-                            : CupertinoIcons.heart,
-                        color: isLiked ? const Color(0xFFD62976) : Colors.black,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => _showComments(
-                        context,
-                        type: 'posts',
-                        postId: post.id,
-                      ),
-                      icon: const Icon(CupertinoIcons.chat_bubble),
-                    ),
-                    IconButton(
-                      onPressed: () => showShareSheet(
-                        context: context,
-                        title: 'Share this post',
-                        onSend: (recipientId, message) => repository.sharePost(
-                          post: post,
-                          recipientId: recipientId,
-                          message: message,
+                if (pending.caption.isNotEmpty)
+                  RichText(
+                    text: TextSpan(
+                      style: Theme.of(context).textTheme.bodyMedium,
+                      children: [
+                        TextSpan(
+                          text: '$username ',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                      ),
-                      icon: const Icon(CupertinoIcons.paperplane),
+                        TextSpan(text: pending.caption),
+                      ],
                     ),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: onSave,
-                      icon: Icon(
-                        isSaved
-                            ? CupertinoIcons.bookmark_fill
-                            : CupertinoIcons.bookmark,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  '${post.likeCount} likes',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                SizedBox(height: 8.h),
-                RichText(
-                  text: TextSpan(
-                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                if (!isUploading) ...[
+                  if (pending.caption.isNotEmpty) SizedBox(height: 12.h),
+                  Row(
                     children: [
-                      TextSpan(
-                        text: '${post.username} ',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      TextButton(onPressed: onRetry, child: const Text('Retry')),
+                      TextButton(
+                        onPressed: onDismiss,
+                        child: const Text('Dismiss'),
                       ),
-                      TextSpan(text: post.caption),
                     ],
                   ),
-                ),
-                SizedBox(height: 8.h),
-                Text(
-                  _relativeDate(post.createdAt),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                ],
               ],
             ),
           ),
@@ -519,14 +469,14 @@ class _FeedEmptyView extends StatelessWidget {
           const Icon(CupertinoIcons.photo_on_rectangle, size: 48),
           SizedBox(height: 16.h),
           Text(
-            'Your feed is ready for creators.',
+            'No posts yet',
             style: Theme.of(
               context,
             ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           SizedBox(height: 8.h),
           Text(
-            'Once your community starts posting, home will feel story-first and instantly scrollable.',
+            'When people you follow share posts, they\'ll show up here.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: const Color(0xFF6F7285),
@@ -537,30 +487,6 @@ class _FeedEmptyView extends StatelessWidget {
       ),
     );
   }
-}
-
-void _showComments(
-  BuildContext context, {
-  required String type,
-  required String postId,
-}) {
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (context) => DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      minChildSize: 0.4,
-      maxChildSize: 0.9,
-      builder: (context, controller) => Comment(type, postId),
-    ),
-  );
-}
-
-void _showComingSoon(BuildContext context, String label) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('$label is next on the Instagram polish pass.')),
-  );
 }
 
 void _openProfile(BuildContext context, String userId) {
@@ -583,24 +509,6 @@ void _openStoryViewer(BuildContext context, StoryTray tray) {
       builder: (_) => StoryViewerScreen(tray: tray, repository: repository),
     ),
   );
-}
-
-String _relativeDate(DateTime date) {
-  final difference = DateTime.now().difference(date);
-
-  if (difference.inMinutes < 1) {
-    return 'Just now';
-  }
-  if (difference.inHours < 1) {
-    return '${difference.inMinutes}m ago';
-  }
-  if (difference.inDays < 1) {
-    return '${difference.inHours}h ago';
-  }
-  if (difference.inDays < 7) {
-    return '${difference.inDays}d ago';
-  }
-  return '${(difference.inDays / 7).floor()}w ago';
 }
 
 extension<T> on Iterable<T> {

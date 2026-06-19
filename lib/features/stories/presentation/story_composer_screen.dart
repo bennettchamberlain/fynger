@@ -132,33 +132,6 @@ class _StoryComposerViewState extends State<_StoryComposerView> {
           body: ListView(
             padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
             children: [
-              Container(
-                padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(28.r),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Stories should feel fast, expressive, and disposable.',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 10.h),
-                    Text(
-                      'Pick a photo, add a quick caption if it helps, and post it with almost no friction. That top-of-feed rhythm matters.',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: const Color(0xFF6F7285),
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 18.h),
               GestureDetector(
                 onTap: _pickImage,
                 child: Container(

@@ -373,6 +373,32 @@ class SocialRepository {
     );
   }
 
+  Future<String> createPost({
+    required dynamic imageFile,
+    required String caption,
+    required String location,
+  }) async {
+    final actor = await _requireCurrentUserProfile();
+    final postUrl = await StorageMethod().uploadImageToStorage('post', imageFile);
+    final postRef = _firestore.collection('posts').doc();
+    final now = DateTime.now();
+
+    await postRef.set({
+      'postImage': postUrl,
+      'username': actor.username,
+      'profileImage': actor.avatarUrl,
+      'caption': caption.trim(),
+      'location': location.trim(),
+      'uid': actor.id,
+      'postId': postRef.id,
+      'like': <String>[],
+      'likeCount': 0,
+      'time': now,
+    });
+
+    return postRef.id;
+  }
+
   Future<void> markStoryViewed({
     required String storyId,
     required String authorId,

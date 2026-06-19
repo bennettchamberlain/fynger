@@ -18,6 +18,13 @@
             "deviceId": "macos"
         },
         {
+            "name": "fynger (Bennett's iPhone)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "deviceId": "00008101-0019303034F1003A"
+        },
+        {
             "name": "fynger (profile mode)",
             "request": "launch",
             "type": "dart",

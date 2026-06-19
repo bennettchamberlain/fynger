@@ -14,37 +14,9 @@ class CreateScreen extends StatelessWidget {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
         children: [
-          Container(
-            padding: EdgeInsets.all(20.w),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(28.r),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Creation should feel guided, not buried.',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                SizedBox(height: 10.h),
-                Text(
-                  'Instagram works because the creator journey is obvious: choose a format, preview the media, add story to the caption, and publish without losing momentum.',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: const Color(0xFF6F7285),
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 18.h),
           _CreateOptionCard(
             title: 'Post to the feed',
-            subtitle:
-                'Best for polished photos, layered captions, and content that deserves repeat views.',
+            subtitle: 'Share a photo or video',
             icon: Icons.grid_on_outlined,
             onTap: () => Navigator.of(
               context,
@@ -53,8 +25,7 @@ class CreateScreen extends StatelessWidget {
           SizedBox(height: 14.h),
           _CreateOptionCard(
             title: 'Publish a reel',
-            subtitle:
-                'Optimized for vertical swiping, punchy captions, and high-energy discovery.',
+            subtitle: 'Share a short video',
             icon: Icons.play_circle_outline,
             onTap: () => Navigator.of(
               context,
@@ -63,8 +34,7 @@ class CreateScreen extends StatelessWidget {
           SizedBox(height: 14.h),
           _CreateOptionCard(
             title: 'Create a story',
-            subtitle:
-                'Built for quick, disposable moments that refresh the top of the home feed.',
+            subtitle: 'Share for 24 hours',
             icon: Icons.auto_stories_outlined,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const StoryComposerScreen()),
@@ -73,8 +43,7 @@ class CreateScreen extends StatelessWidget {
           SizedBox(height: 14.h),
           _CreateOptionCard(
             title: 'Share to inbox',
-            subtitle:
-                'The new in-app share flow routes posts and reels into real recipient inboxes.',
+            subtitle: 'From a post or reel',
             icon: Icons.send_outlined,
             onTap: () => ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(

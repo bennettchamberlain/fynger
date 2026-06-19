@@ -46,7 +46,7 @@ class _ActivityView extends StatelessWidget {
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: 28.w),
                         child: Text(
-                          'Likes, follows, shares, and other signals will show up here as soon as your network interacts.',
+                          'No activity yet.',
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyLarge,
                         ),

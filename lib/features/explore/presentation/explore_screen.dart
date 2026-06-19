@@ -29,7 +29,7 @@ class ExploreScreen extends StatelessWidget {
               controller: controller,
               onChanged: context.read<ExploreCubit>().updateQuery,
               decoration: InputDecoration(
-                hintText: 'Search creators, moods, and ideas',
+                hintText: 'Search',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: state.query.isEmpty
                     ? null
@@ -142,18 +142,6 @@ class _DiscoverGrid extends StatelessWidget {
       physics: const BouncingScrollPhysics(),
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 18.h, 16.w, 10.h),
-            child: Text(
-              'Discovery should feel exploratory in seconds: visual grid first, intent second, search results only when you ask for them.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF6F7285),
-                height: 1.5,
-              ),
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
           child: SizedBox(
             height: 40.h,
             child: ListView.separated(
@@ -174,7 +162,7 @@ class _DiscoverGrid extends StatelessWidget {
           const SliverFillRemaining(
             hasScrollBody: false,
             child: Center(
-              child: Text('Explore fills up once posts land in Firestore.'),
+              child: Text('No posts to explore yet.'),
             ),
           )
         else

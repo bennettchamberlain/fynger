@@ -46,7 +46,7 @@ class _InboxView extends StatelessWidget {
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: 28.w),
                         child: Text(
-                          'Shared posts and reels land here so the in-app share flow feels real instead of decorative.',
+                          'No messages yet.',
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyLarge,
                         ),

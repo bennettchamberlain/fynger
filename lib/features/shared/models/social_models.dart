@@ -1,6 +1,51 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
 
+enum PendingUploadStatus { uploading, failed }
+
+class PendingPostUpload extends Equatable {
+  const PendingPostUpload({
+    required this.id,
+    required this.localPreviewPath,
+    required this.caption,
+    required this.location,
+    this.status = PendingUploadStatus.uploading,
+    this.errorMessage,
+  });
+
+  final String id;
+  final String localPreviewPath;
+  final String caption;
+  final String location;
+  final PendingUploadStatus status;
+  final String? errorMessage;
+
+  PendingPostUpload copyWith({
+    PendingUploadStatus? status,
+    String? errorMessage,
+    bool clearError = false,
+  }) {
+    return PendingPostUpload(
+      id: id,
+      localPreviewPath: localPreviewPath,
+      caption: caption,
+      location: location,
+      status: status ?? this.status,
+      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+    );
+  }
+
+  @override
+  List<Object?> get props => [
+    id,
+    localPreviewPath,
+    caption,
+    location,
+    status,
+    errorMessage,
+  ];
+}
+
 class SocialUser extends Equatable {
   const SocialUser({
     required this.id,

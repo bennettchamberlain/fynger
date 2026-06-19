@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:fynger/features/auth/data/auth_repository.dart';
 import 'package:fynger/features/auth/presentation/auth_cubits.dart';
+import 'package:fynger/widgets/fynger_title.dart';
 import 'package:image_picker/image_picker.dart';
 
 class InstagramAuthView extends StatelessWidget {
@@ -101,61 +102,8 @@ class _InstagramAuthFormState extends State<_InstagramAuthForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(24.w),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(32.r),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFFFEDA75),
-                          Color(0xFFFA7E1E),
-                          Color(0xFFD62976),
-                          Color(0xFF962FBF),
-                          Color(0xFF4F5BD5),
-                        ],
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 58.w,
-                          height: 58.w,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(18.r),
-                          ),
-                          child: const Icon(
-                            Icons.auto_awesome_outlined,
-                            color: Colors.white,
-                          ),
-                        ),
-                        SizedBox(height: 18.h),
-                        Text(
-                          'Instagram-level flow,\nrebuilt for fynger.',
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                height: 1.1,
-                              ),
-                        ),
-                        SizedBox(height: 10.h),
-                        Text(
-                          'Open the app and you land in a familiar social rhythm: stories first, feed next, search that feels instant, creator tools one tap away, reels built for swipe momentum.',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.88),
-                                height: 1.5,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 20.h),
+                  Center(child: FyngerTitle()),
+                  SizedBox(height: 28.h),
                   Row(
                     children: [
                       Expanded(
@@ -190,24 +138,6 @@ class _InstagramAuthFormState extends State<_InstagramAuthForm> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          isSignIn
-                              ? 'Jump back into your feed'
-                              : 'Set up a profile that feels real',
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        SizedBox(height: 8.h),
-                        Text(
-                          isSignIn
-                              ? 'Get straight to the people, posts, and reels you care about.'
-                              : 'Name yourself, add a face, and give the profile page enough personality to feel lived in.',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: const Color(0xFF6F7285),
-                                height: 1.5,
-                              ),
-                        ),
                         if (!isSignIn) ...[
                           SizedBox(height: 20.h),
                           GestureDetector(
@@ -241,13 +171,6 @@ class _InstagramAuthFormState extends State<_InstagramAuthForm> {
                                             ?.copyWith(
                                               fontWeight: FontWeight.w600,
                                             ),
-                                      ),
-                                      Text(
-                                        'A strong avatar makes stories, comments, and reels feel personal immediately.',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(height: 1.4),
                                       ),
                                     ],
                                   ),
@@ -342,24 +265,11 @@ class _InstagramAuthFormState extends State<_InstagramAuthForm> {
                                       color: Colors.white,
                                     ),
                                   )
-                                : Text(
-                                    isSignIn ? 'Open fynger' : 'Create account',
-                                  ),
+                                : Text(isSignIn ? 'Log in' : 'Create account'),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  SizedBox(height: 16.h),
-                  Wrap(
-                    spacing: 10.w,
-                    runSpacing: 10.h,
-                    children: const [
-                      _DetailPill(label: 'Story-first home'),
-                      _DetailPill(label: 'Fast search'),
-                      _DetailPill(label: 'Creator-friendly post flow'),
-                      _DetailPill(label: 'Swipe-ready reels'),
-                    ],
                   ),
                 ],
               ),
@@ -401,30 +311,6 @@ class _ModeChip extends StatelessWidget {
             color: selected ? Colors.white : Colors.black,
             fontWeight: FontWeight.w700,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DetailPill extends StatelessWidget {
-  const _DetailPill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(999.r),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Colors.black87,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );
